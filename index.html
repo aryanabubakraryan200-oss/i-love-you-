@@ -1,200 +1,165 @@
-<!DOCTYPE html>
-<html lang="ku" dir="rtl">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>بەیانی باش بۆ نازە خاتوون ❤️</title>
-    <style>
-        @import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;700&display=swap');
-        
-        body {
-            margin: 0;
-            padding: 0;
-            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
-            height: 100vh;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            font-family: 'Vazirmatn', sans-serif;
-            overflow: hidden;
-            color: white;
-        }
+import math
+import numpy as np
+from PIL import Image
 
-        .card {
-            background: rgba(255, 255, 255, 0.08);
-            backdrop-filter: blur(20px);
-            border: 1px solid rgba(255, 255, 255, 0.2);
-            padding: 25px;
-            border-radius: 40px;
-            text-align: center;
-            width: 90%;
-            max-width: 480px;
-            box-shadow: 0 30px 60px rgba(0,0,0,0.6);
-            z-index: 10;
-        }
+TAU = 2.0 * math.pi
+TULIP_HEIGHT = 1.15
+TULIP_WIDTH = 0.42
 
-        h1 { font-size: 1.6rem; color: #ff9a9e; text-shadow: 0 0 15px rgba(255, 154, 158, 0.5); margin-bottom: 15px; }
-        
-        .btn-group { margin-top: 25px; display: flex; justify-content: center; gap: 30px; position: relative; min-height: 50px; }
-        
-        button {
-            padding: 12px 25px;
-            border: none;
-            border-radius: 50px;
-            font-size: 1rem;
-            font-weight: bold;
-            cursor: pointer;
-            transition: 0.3s;
-            font-family: 'Vazirmatn', sans-serif;
-        }
+PETAL_DEEP = np.array([150, 35, 65], dtype=float)
+PETAL_PINK = np.array([235, 110, 145], dtype=float)
+PETAL_PALE = np.array([250, 185, 200], dtype=float)
+PETAL_BASE = np.array([210, 80, 110], dtype=float)
+PISTIL_COLOR = np.array([235, 190, 55], dtype=float)
+STEM_GREEN = np.array([45, 125, 65], dtype=float)
+BG_COLOR = np.array([18, 16, 24], dtype=float)
 
-        .yes { background: linear-gradient(135deg, #ff3366, #ff7eb3); color: white; box-shadow: 0 5px 15px rgba(255, 51, 102, 0.4); }
-        .no { background: white; color: #302b63; }
 
-        #main-menu { display: none; margin-top: 15px; }
-        .menu-btn {
-            display: block;
-            width: 100%;
-            padding: 12px;
-            margin: 10px 0;
-            background: rgba(255, 255, 255, 0.15);
-            border: 1px solid rgba(255, 255, 255, 0.3);
-            color: white;
-            border-radius: 15px;
-            font-size: 1.1rem;
-            cursor: pointer;
-        }
+def smoothstep(edge0, edge1, x):
+    t = np.clip((x - edge0) / (edge1 - edge0 + 1e-9), 0.0, 1.0)
+    return t * t * (3.0 - 2.0 * t)
 
-        .content-box { display: none; margin-top: 15px; text-align: right; background: rgba(0,0,0,0.3); padding: 15px; border-radius: 20px; }
-        .back-btn { background: #555; color: white; padding: 8px 15px; border-radius: 10px; margin-top: 10px; cursor: pointer; border: none; width: 100%; }
 
-        .video-box {
-            width: 100%;
-            max-height: 280px;
-            border-radius: 15px;
-            overflow: hidden;
-            margin-top: 10px;
-            background: black;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-        }
-    </style>
-</head>
-<body>
+def mixcolor(c1, c2, t):
+    t = np.clip(t, 0.0, 1.0)[..., None]
+    return c1 * (1.0 - t) + c2 * t
 
-<div class="card" id="card">
-    <div id="question-box">
-        <h1>هەستە چاو جوان درەنگه 👀❤️</h1>
-        <p>ئەتوانی هەڵبستی؟؟</p>
-        <div class="btn-group" id="btnGroup">
-            <button class="yes" onclick="showMenu()">بەڵێ، هەڵسام!</button>
-            <button class="no" id="noBtn" onclick="handleNo()">نەخێر</button>
-        </div>
-    </div>
 
-    <div id="main-menu">
-        <h1 style="font-size: 1.5rem;">بەیانیت باش گیانەکەم! ☀️</h1>
-        <button class="menu-btn" onclick="showSection('letter-section')">💌 نامەی بەیانی باش</button>
-        <button class="menu-btn" onclick="showSection('song-section')">🎵 گۆرانی بەیانی باش</button>
-        <button class="menu-btn" onclick="showSection('memory-section')">🎥 ڤیدۆیەکی جوان</button>
-    </div>
+def surface_grid(s_steps=34, u_steps=34):
+    """دروستکردنی تۆڕی ڕووی پەڕە (S, U) بە شێوەی 2D."""
+    s = np.linspace(0.0, 1.0, s_steps)
+    u = np.linspace(-1.0, 1.0, u_steps)
+    return np.meshgrid(s, u, indexing="ij")
 
-    <!-- نامەی بەیانی باش -->
-    <div id="letter-section" class="content-box">
-        <p style="line-height: 1.8;"><strong>بەیانیت باش گیانەکەم، هەموو ژیانم! ☀️✨</strong><br><br>
-        تەنها دەمویست بڵێم کە بەیانیان بە بیرکردنەوە لە تۆ دەست پێدەکەم و ئەوە دڵخۆشترین ساتەکانی ڕۆژمە. 💭💖 بوونی تۆ لە ژیانمدا هەستێکی وای پێ بەخشیوم کە وشەکان ناتوانن وەسفی بکەن. 🌸 هیوادارم ئەمڕۆت پڕ بێت لە جوانی و پێکەنین، وەک ئەو جوانییەی کە تۆ بە ڕۆژەکانی منی دەبەخشیت. 💗 ڕۆژێکی پڕ لە سەرکەوتنت بۆ دەخوازم! 🌟🌹</p>
-        
-        <div id="letter-player-container" style="display:none;"></div>
-        <button class="back-btn" onclick="goBack()">گەڕانەوە</button>
-    </div>
 
-    <!-- گۆرانی بەیانی باش -->
-    <div id="song-section" class="content-box" style="text-align: center;">
-        <div id="song-player-container"></div>
-        <button class="back-btn" onclick="goBack()">گەڕانەوە</button>
-    </div>
+def deep_mix(p):
+    return 0.14 * smoothstep(0.1, 1.0, p)
 
-    <!-- ڤیدیۆی جوانی یوتیوب -->
-    <div id="memory-section" class="content-box" style="text-align: center;">
-        <div class="video-box" id="video-wrapper"></div>
-        <button class="back-btn" onclick="goBack()">گەڕانەوە</button>
-    </div>
-</div>
 
-<script>
-    let noClickCount = 0;
+def draw_diamond_cell(canvas, y0, y1, x0, x1, rgb, rng):
+    """نەخشاندنی خانەیەک بە شێوازی دایمۆند ئارت (ناوەڕاستی درەوشاوە + لێواری کەمێک تۆختر)."""
+    h = y1 - y0
+    w = x1 - x0
+    if h <= 0 or w <= 0:
+        return
 
-    function handleNo() {
-        noClickCount++;
-        const box = document.getElementById('question-box');
+    yy, xx = np.mgrid[0:h, 0:w]
+    cy = (h - 1) / 2.0
+    cx = (w - 1) / 2.0
+    dist = (np.abs(yy - cy) / (cy + 1e-6)) + (np.abs(xx - cx) / (cx + 1e-6))
+    facet = np.clip(1.14 - 0.35 * dist, 0.65, 1.18)
+    jitter = rng.uniform(0.93, 1.07)
 
-        if (noClickCount === 1) {
-            // جاری یەکەم: ڤیدیۆی یەکەمی یوتیوب Shorts
-            box.innerHTML = `
-                <h1 style="font-size: 1.3rem; color: #ff3366;">بەزورە دەبێت هەڵبستی! 🤣👇</h1>
-                <div class="video-box">
-                    <iframe width="100%" height="280" src="https://www.youtube.com/embed/8lwyqkUExvU?autoplay=1" frameborder="0" allow="autoplay; clipboard-write; encrypted-media; picture-in-picture" allowfullscreen></iframe>
-                </div>
-                <button class="menu-btn" style="margin-top: 15px;" onclick="resetToQuestion()">تەواو هەڵسام! 😂❤️</button>
-            `;
-        } else if (noClickCount === 2) {
-            // جاری دووەم: ڤیدیۆی دووەمی یوتیوب Shorts
-            box.innerHTML = `
-                <h1 style="font-size: 1.3rem; color: #ff3366;">هەر دەبێت هەڵبستی تەواو! 🤭👇</h1>
-                <div class="video-box">
-                    <iframe width="100%" height="280" src="https://www.youtube.com/embed/eEo5WcbL-WQ?autoplay=1" frameborder="0" allow="autoplay; clipboard-write; encrypted-media; picture-in-picture" allowfullscreen></iframe>
-                </div>
-                <button class="menu-btn" style="margin-top: 15px;" onclick="resetToQuestion()">باشە ئینجا هەڵسام! 😂❤️</button>
-            `;
-        }
-    }
+    cell = np.clip(rgb[None, None, :] * facet[..., None] * jitter, 0, 255).astype(np.uint8)
+    canvas[y0:y1, x0:x1] = cell
 
-    function resetToQuestion() {
-        const box = document.getElementById('question-box');
-        box.innerHTML = `
-            <h1>هۆستە چاو جوان درەنگه 👀❤️</h1>
-            <p>ئەتوانی هەڵبستی؟؟</p>
-            <div class="btn-group" id="btnGroup">
-                <button class="yes" onclick="showMenu()">بەڵێ، هەڵسام!</button>
-                <button class="no" id="noBtn" onclick="handleNo()" style="${noClickCount >= 2 ? 'display: none;' : ''}">نەخێر</button>
-            </div>
-        `;
-    }
 
-    function showMenu() {
-        document.getElementById('question-box').style.display = 'none';
-        document.getElementById('main-menu').style.display = 'block';
-    }
+def render_merged_bouquet(
+    width=400,
+    height=640,
+    cell_size=10,
+    frames=32,
+    out_gif="diamond_tulip_bouquet.gif",
+):
+    rng = np.random.default_rng(42)
+    S, U = surface_grid(s_steps=38, u_steps=36)
 
-    function showSection(id) {
-        document.getElementById('main-menu').style.display = 'none';
-        document.querySelectorAll('.content-box').forEach(box => box.style.display = 'none');
-        
-        document.getElementById('song-player-container').innerHTML = '';
-        document.getElementById('letter-player-container').innerHTML = '';
-        document.getElementById('video-wrapper').innerHTML = '';
+    # کێشانی چەند قۆناغێکی کردنەوەی پەڕەکان بە شێوەی interpolatable
+    knots = np.array([0.0, 0.14, 0.42, 0.75, 1.0])
+    closed = np.array([0.04, 0.25, 0.35, 0.27, 0.08])
+    opened = closed + np.array([0.0, 0.22, 0.43, 0.41, 0.35])
 
-        if(id === 'letter-section') {
-            document.getElementById('letter-player-container').innerHTML = '<iframe width="0" height="0" src="https://www.youtube.com/embed/p9hejiUiDN0?autoplay=1" frameborder="0" allow="autoplay"></iframe>';
-        } else if(id === 'song-section') {
-            document.getElementById('song-player-container').innerHTML = '<iframe width="100%" height="280" src="https://www.youtube.com/embed/uszR67KlkNg?autoplay=1" frameborder="0" allow="autoplay; clipboard-write; encrypted-media; picture-in-picture" allowfullscreen></iframe>';
-        } else if(id === 'memory-section') {
-            document.getElementById('video-wrapper').innerHTML = '<iframe width="100%" height="280" src="https://www.youtube.com/embed/TsGkvqz2RQc?autoplay=1" frameborder="0" allow="autoplay; clipboard-write; encrypted-media; picture-in-picture" allowfullscreen></iframe>';
-        }
+    grid_h = height // cell_size
+    grid_w = width // cell_size
+    imgs = []
 
-        document.getElementById(id).style.display = 'block';
-    }
+    for f in range(frames):
+        progress = (f + 1) / frames
+        open_t = smoothstep(0.15, 0.95, progress)
+        bloom_profile = np.interp(S, knots, (1.0 - open_t) * closed + open_t * opened)
 
-    function goBack() {
-        document.getElementById('song-player-container').innerHTML = '';
-        document.getElementById('letter-player-container').innerHTML = '';
-        document.getElementById('video-wrapper').innerHTML = '';
-        
-        document.querySelectorAll('.content-box').forEach(box => box.style.display = 'none');
-        document.getElementById('main-menu').style.display = 'block';
-    }
-</script>
+        canvas = np.broadcast_to(BG_COLOR.astype(np.uint8), (height, width, 3)).copy()
 
-</body>
-</html>
+        # 1) قەدە سەوزەکانی چەپکە گوڵەکە (بە شێوەی پیکسڵ/دایمۆند)
+        for j in range(6):
+            angle = TAU * j / 6.0 + 0.10 * math.sin(progress * TAU)
+            top_x = width * 0.5 + math.cos(angle) * (width * 0.16 * progress)
+            top_y = height * 0.40 + math.sin(angle) * (height * 0.06 * progress)
+            bot_x = width * 0.5 + (j - 2.5) * 8
+            bot_y = height * 0.90
+
+            steps = 28
+            for k in range(int(steps * min(1.0, progress * 1.25))):
+                t = k / steps
+                sx = (1 - t) * bot_x + t * top_x + math.sin(t * math.pi + j) * 14
+                sy = (1 - t) * bot_y + t * top_y
+                gx = int(np.clip(sx // cell_size, 0, grid_w - 1))
+                gy = int(np.clip(sy // cell_size, 0, grid_h - 1))
+                draw_diamond_cell(
+                    canvas,
+                    gy * cell_size,
+                    min(height, (gy + 1) * cell_size),
+                    gx * cell_size,
+                    min(width, (gx + 1) * cell_size),
+                    STEM_GREEN * (0.75 + 0.35 * t),
+                    rng,
+                )
+
+        # 2) گوڵە لالەکان (تێکەڵەی outline + wave + border + veins + diamond grid)
+        for j in range(6):
+            angle = TAU * j / 6.0 + 0.10 * math.sin(progress * TAU)
+            cx = width * 0.5 + math.cos(angle) * (width * 0.16 * progress)
+            cy = height * 0.40 + math.sin(angle) * (height * 0.06 * progress)
+
+            outer = (j % 2 == 0)
+            flare = (1.08 if outer else 0.90) + 0.06 * math.sin(angle)
+
+            # شێوازی لێوار و شەپۆلی پەڕەکە
+            outline = (np.sin(math.pi * S) ** 0.75) * (0.35 + 0.65 * S) ** 0.55
+            wave = 0.045 * np.sin(S * 8.0 + j + progress * 2.0)
+            border = 0.76 + 0.08 * np.sin(17.0 * (U + wave)) + 0.05 * np.sin(31.0 * S + 2.0 * wave)
+
+            flame = smoothstep(0.18, 0.25, np.abs(U))
+            heart = np.exp(-((U / (0.48 - 0.22 * S)) ** 2)) * smoothstep(0.08, 0.45, S)
+
+            col = mixcolor(PETAL_DEEP, PETAL_PINK, flame * (0.55 + 0.45 * smoothstep(1.0, 0.55, S)))
+            col = mixcolor(col, PETAL_DEEP, np.clip(0.65 * heart + deep_mix(progress), 0.0, 1.0))
+
+            vein = 0.5 + 0.5 * np.cos(U * 14.0 * (1.0 - 0.2 * S) + 0.5 * np.sin(S * 6.0 + wave)) ** 3
+            col = mixcolor(col, PETAL_DEEP, 0.28 * vein * flame)
+            col = mixcolor(col, PETAL_PALE, 0.36 * np.exp(-((U / 0.08) ** 2)) * smoothstep(0.50, 0.85, S))
+            col = mixcolor(col, PETAL_BASE, 0.80 * smoothstep(0.24, 0.02, S))
+
+            # زیادکردنی کەمێک درەوشانەوەی ناوەڕاست (پۆڵن/تۆو) لە کاتی کرانەوەدا
+            pistil_mask = (S > 0.72) & (np.abs(U) < 0.16) & (open_t > 0.45)
+            col = mixcolor(col, PISTIL_COLOR, pistil_mask.astype(float) * 0.85)
+
+            # دیاریکردنی سنووری پەڕەکە و گواستنەوەی بۆ تۆڕی دایمۆند
+            petal_width = (0.36 + 0.35 * bloom_profile) * flare * border * outline
+            mask = (np.abs(U) <= petal_width) & (S <= min(1.0, progress * 1.25))
+
+            px_x = cx + U * TULIP_WIDTH * 260.0 * flare * (0.45 + 0.65 * bloom_profile)
+            px_y = cy - (S * TULIP_HEIGHT * 145.0)
+
+            gx = np.clip((px_x // cell_size).astype(int), 0, grid_w - 1)
+            gy = np.clip((px_y // cell_size).astype(int), 0, grid_h - 1)
+
+            for y_idx, x_idx, rgb in zip(gy[mask].ravel(), gx[mask].ravel(), col[mask].reshape(-1, 3)):
+                draw_diamond_cell(
+                    canvas,
+                    y_idx * cell_size,
+                    min(height, (y_idx + 1) * cell_size),
+                    x_idx * cell_size,
+                    min(width, (x_idx + 1) * cell_size),
+                    rgb,
+                    rng,
+                )
+
+        imgs.append(Image.fromarray(canvas))
+
+    imgs[0].save(out_gif, save_all=True, append_images=imgs[1:], duration=95, loop=0)
+    print(f"Saved {out_gif}")
+
+
+if __name__ == "__main__":
+    render_merged_bouquet()
